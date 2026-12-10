@@ -44,6 +44,7 @@ class InstallerTests(unittest.TestCase):
             '041_native_sandbox_inline_assets.sql',
             '043_loop_terminology.sql',
             '044_product_delivery_review_rework.sql',
+            '057_generic_backend_prototype_node.sql',
         ):
             (self.root / 'migrations' / name).write_text((ROOT / 'migrations' / name).read_text())
         artifact_migration = '042_run_artifacts_content_mediumtext.sql'

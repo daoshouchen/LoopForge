@@ -4,7 +4,8 @@
 # INSERT IGNORE starter catalog, the 「发起 MR」 node of the built-in code delivery
 # LOOPs from migration 033, the MR roles' Git credential instructions from
 # migration 038, the built-in LOOP terminology from migration 043, and the
-# product LOOP review's rework target from migration 044.
+# product LOOP review's rework target from migration 044, and the backend
+# delivery LOOP's interactive prototype node from migration 057.
 # The installer and `./start.sh pull` replay these steps
 # after the platform is healthy.
 set -euo pipefail
@@ -21,4 +22,5 @@ cat migrations/seed/*.sql \
   migrations/038_generic_sop_host_credentials.sql \
   migrations/043_loop_terminology.sql \
   migrations/044_product_delivery_review_rework.sql \
+  migrations/057_generic_backend_prototype_node.sql \
   | docker_access compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u loopforge loopforge'

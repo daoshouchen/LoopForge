@@ -224,6 +224,41 @@ test('generic templates are read-only and can be adopted into a project', async 
   assert.ok(list(await get(`/api/workflows/${template.id}/agents`)).length > 0, 'template lost its roles');
 });
 
+test('backend delivery LOOP prototype node contract (design -> prototype -> implement)', async t => {
+  const tpl = list(await get('/api/workflows')).find(w => w.generic && w.id === 'generic-backend-delivery');
+  if (!tpl) return t.skip('no generic LOOP templates (fresh database)');
+  const ids = (tpl.nodes ?? []).map(n => n.id);
+  // prototype sits between 方案设计 and 开发实现.
+  assert.ok(ids.includes('prototype'), 'prototype node missing');
+  assert.ok(ids.indexOf('design') < ids.indexOf('prototype') && ids.indexOf('prototype') < ids.indexOf('implement'),
+    `node chain not design -> prototype -> implement: ${ids.join(' -> ')}`);
+  const protoNode = tpl.nodes.find(n => n.id === 'prototype');
+  assert.equal(protoNode.type, 'agent');
+  assert.equal(protoNode.agentId, 'generic-backend-delivery-prototype');
+  const html = (protoNode.artifactOutputs ?? []).find(a => a.name === 'prototype');
+  assert.ok(html, 'prototype artifact contract missing');
+  assert.equal(html.path, 'prototype/index.html');
+  assert.equal(html.mediaType, 'text/html');
+  assert.equal(html.required, true);
+  // edges: the original e-1 now feeds prototype, plus a new prototype -> implement.
+  const edges = tpl.edges ?? [];
+  assert.ok(edges.some(e => e.source === 'design' && e.target === 'prototype'), 'design -> prototype edge missing');
+  assert.ok(edges.some(e => e.source === 'prototype' && e.target === 'implement'), 'prototype -> implement edge missing');
+  assert.ok(edges.some(e => e.source === 'implement' && e.target === 'review'), 'original implement -> review edge lost');
+  // the feature browser flag must be on for the shared Chromium to exist for its agents
+  assert.equal(tpl.browserVerification, true, 'browserVerification must be enabled for the shared prototype browser');
+});
+
+test('other generic LOOPs do not gain the prototype node', async t => {
+  const templates = list(await get('/api/workflows')).filter(w => w.generic);
+  if (!templates.length) return t.skip('no generic LOOP templates (fresh database)');
+  for (const id of ['generic-frontend-delivery', 'generic-product-delivery', 'issue-fix-production']) {
+    const tpl = templates.find(w => w.id === id);
+    if (!tpl) continue;
+    assert.ok(!(tpl.nodes ?? []).some(n => n.id === 'prototype'), `${id} unexpectedly gained a prototype node`);
+  }
+});
+
 test('LOOP with active references cannot be deleted; deleting a missing LOOP is 404', async () => {
   await api('DELETE', '/api/workflows/e2e-auto-does-not-exist', undefined, { expect: 404 });
 });
